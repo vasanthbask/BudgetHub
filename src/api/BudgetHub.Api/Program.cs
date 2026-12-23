@@ -1,5 +1,8 @@
 using BudgetHub.Api.Endpoints;
+using BudgetHub.Api.OpenApi;
+using BudgetHub.Api.Security;
 using BudgetHub.Infrastructure;
+using BudgetHub.Infrastructure.Identity;
 using BudgetHub.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Scalar.AspNetCore;
@@ -13,8 +16,11 @@ if (string.IsNullOrWhiteSpace(connectionString))
 }
 
 builder.Services.AddInfrastructure(connectionString);
+builder.Services.AddAuth(builder.Environment.IsDevelopment());
+builder.Services.AddRateLimits();
+builder.Services.AddValidation();
 builder.Services.AddProblemDetails();
-builder.Services.AddOpenApi("v1");
+builder.Services.AddOpenApi("v1", options => options.AddDocumentTransformer<BearerSecurityTransformer>());
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<AppDbContext>("database", tags: ["ready"]);
 
@@ -22,6 +28,9 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())
 {
@@ -42,5 +51,7 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
 });
 
 app.MapSystemEndpoints();
+app.MapAuthEndpoints();
+app.MapProfileEndpoints();
 
 app.Run();
