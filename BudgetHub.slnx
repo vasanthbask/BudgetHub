@@ -7,7 +7,7 @@
     <Project Path="src/api/BudgetHub.Infrastructure/BudgetHub.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/" />
-  <Folder Name="/tests/BudgetHub.api.Tests/">
-    <Project Path="tests/BudgetHub.api.Tests/BudgetHub.Api.Tests.csproj" />
+  <Folder Name="/tests/BudgetHub.Api.Tests/">
+    <Project Path="tests/BudgetHub.Api.Tests/BudgetHub.Api.Tests.csproj" />
   </Folder>
 </Solution>
