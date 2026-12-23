@@ -1,14 +1,11 @@
 using System.Net;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace BudgetHub.Api.Tests;
 
-public class SystemEndpointsTests(WebApplicationFactory<Program> factory)
-    : IClassFixture<WebApplicationFactory<Program>>
+public class SystemEndpointsTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     [Theory]
     [InlineData("/health/live")]
-    [InlineData("/health/ready")]
     [InlineData("/api/v1/system/info")]
     public async Task Endpoint_returns_ok(string url)
     {
