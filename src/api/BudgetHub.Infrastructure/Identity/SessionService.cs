@@ -13,7 +13,7 @@ public enum RotationStatus
     Conflict
 }
 
-public sealed record IssuedRefreshToken(string Value, DateTimeOffset Expires);
+public sealed record IssuedRefreshToken(string Value, DateTimeOffset Expires, Guid SessionId);
 
 public sealed record RotationResult(RotationStatus Status, Guid UserId = default, IssuedRefreshToken? Token = null);
 
@@ -91,6 +91,14 @@ public sealed class SessionService(
     public Task EndAllAsync(Guid userId, CancellationToken ct) =>
         store.RevokeAllAsync(userId, clock.GetUtcNow(), ct);
 
+    public Task EndSessionAsync(Guid sessionId, CancellationToken ct) =>
+        store.RevokeSessionAsync(sessionId, clock.GetUtcNow(), ct);
+
+    public Task<List<RefreshToken>> GetActiveAsync(Guid userId, CancellationToken ct) =>
+        store.GetActiveAsync(userId, clock.GetUtcNow(), ct);
+
+    public Task DeleteAllAsync(Guid userId, CancellationToken ct) => store.DeleteAllAsync(userId, ct);
+
     private (RefreshToken Entity, IssuedRefreshToken Issued) CreateToken(
         Guid userId, Guid sessionId, DateTimeOffset sessionExpires, string? ipAddress, DateTimeOffset now)
     {
@@ -114,7 +122,7 @@ public sealed class SessionService(
             CreatedByIp = ipAddress
         };
 
-        return (entity, new IssuedRefreshToken(value, expires));
+        return (entity, new IssuedRefreshToken(value, expires, sessionId));
     }
 
     private static byte[] Hash(string value) => SHA256.HashData(Encoding.UTF8.GetBytes(value));

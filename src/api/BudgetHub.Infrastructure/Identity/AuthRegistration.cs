@@ -49,6 +49,7 @@ public static class AuthRegistration
         services.AddScoped<IRefreshTokenStore, RefreshTokenStore>();
         services.AddScoped<SessionService>();
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IProfileService, ProfileService>();
 
         // A real email service is added before the first Azure deployment.
         if (!isDevelopment)

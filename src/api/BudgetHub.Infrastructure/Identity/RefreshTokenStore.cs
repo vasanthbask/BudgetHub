@@ -42,4 +42,13 @@ internal sealed class RefreshTokenStore(AppDbContext db) : IRefreshTokenStore
         db.RefreshTokens
             .Where(t => t.UserId == userId && t.RevokedDate == null)
             .ExecuteUpdateAsync(set => set.SetProperty(t => t.RevokedDate, now), ct);
+
+    public Task<List<RefreshToken>> GetActiveAsync(Guid userId, DateTimeOffset now, CancellationToken ct) =>
+        db.RefreshTokens
+            .AsNoTracking()
+            .Where(t => t.UserId == userId && t.RevokedDate == null && t.ExpiresDate > now)
+            .ToListAsync(ct);
+
+    public Task DeleteAllAsync(Guid userId, CancellationToken ct) =>
+        db.RefreshTokens.Where(t => t.UserId == userId).ExecuteDeleteAsync(ct);
 }
