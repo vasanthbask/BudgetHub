@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/api/">
+    <Project Path="src/api/BudgetHub.Api/BudgetHub.Api.csproj" />
+    <Project Path="src/api/BudgetHub.Application/BudgetHub.Application.csproj" />
+    <Project Path="src/api/BudgetHub.Domain/BudgetHub.Domain.csproj" />
+    <Project Path="src/api/BudgetHub.Infrastructure/BudgetHub.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/" />
+  <Folder Name="/tests/BudgetHub.api.Tests/">
+    <Project Path="tests/BudgetHub.api.Tests/BudgetHub.Api.Tests.csproj" />
+  </Folder>
+</Solution>
