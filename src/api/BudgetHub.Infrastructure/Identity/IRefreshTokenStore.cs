@@ -10,4 +10,6 @@ public interface IRefreshTokenStore
 
     Task RevokeSessionAsync(Guid sessionId, DateTimeOffset now, CancellationToken ct);
     Task RevokeAllAsync(Guid userId, DateTimeOffset now, CancellationToken ct);
+    Task<List<RefreshToken>> GetActiveAsync(Guid userId, DateTimeOffset now, CancellationToken ct);
+    Task DeleteAllAsync(Guid userId, CancellationToken ct);
 }

@@ -27,7 +27,7 @@ public sealed class AccessTokenService
         }
     }
 
-    public (string Token, DateTimeOffset Expires) Create(Guid userId, IEnumerable<string> roles)
+    public (string Token, DateTimeOffset Expires) Create(Guid userId, Guid sessionId, IEnumerable<string> roles)
     {
         var now = _clock.GetUtcNow();
         var expires = now.AddMinutes(_options.AccessTokenMinutes);
@@ -43,6 +43,7 @@ public sealed class AccessTokenService
             Claims = new Dictionary<string, object>
             {
                 ["sub"] = userId.ToString(),
+                ["sid"] = sessionId.ToString(),
                 ["jti"] = Guid.NewGuid().ToString(),
                 ["role"] = roles.ToArray()
             }

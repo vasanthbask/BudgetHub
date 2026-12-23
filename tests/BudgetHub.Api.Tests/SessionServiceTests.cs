@@ -87,6 +87,8 @@ public class SessionServiceTests
         public override DateTimeOffset GetUtcNow() => _now;
     }
 
+
+
     private sealed class FakeStore : IRefreshTokenStore
     {
         private readonly List<RefreshToken> _tokens = [];
@@ -114,6 +116,17 @@ public class SessionServiceTests
 
         public Task RevokeAllAsync(Guid userId, DateTimeOffset now, CancellationToken ct) =>
             Revoke(t => t.UserId == userId, now);
+
+        public Task<List<RefreshToken>> GetActiveAsync(Guid userId, DateTimeOffset now, CancellationToken ct) =>
+            Task.FromResult(_tokens
+                .Where(t => t.UserId == userId && t.RevokedDate is null && t.ExpiresDate > now)
+                .ToList());
+
+        public Task DeleteAllAsync(Guid userId, CancellationToken ct)
+        {
+            _tokens.RemoveAll(t => t.UserId == userId);
+            return Task.CompletedTask;
+        }
 
         private Task Revoke(Func<RefreshToken, bool> match, DateTimeOffset now)
         {

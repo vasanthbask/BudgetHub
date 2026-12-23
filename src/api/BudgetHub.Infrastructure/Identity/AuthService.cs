@@ -232,7 +232,8 @@ internal sealed class AuthService(
 
     private async Task<AuthResult> CreateResultAsync(AppUser user, IssuedRefreshToken refreshToken)
     {
-        var (accessToken, expires) = accessTokens.Create(user.Id, await users.GetRolesAsync(user));
+        var (accessToken, expires) = accessTokens.Create(
+            user.Id, refreshToken.SessionId, await users.GetRolesAsync(user));
 
         return new AuthResult(
             AuthError.None,
