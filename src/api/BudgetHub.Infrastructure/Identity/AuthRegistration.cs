@@ -50,6 +50,7 @@ public static class AuthRegistration
         services.AddScoped<SessionService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IProfileService, ProfileService>();
+        services.AddScoped<IUserAdminService, UserAdminService>();
 
         // A real email service is added before the first Azure deployment.
         if (!isDevelopment)

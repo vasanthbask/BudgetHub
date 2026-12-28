@@ -27,3 +27,9 @@ export function GuestOnly() {
   const from = (location.state as { from?: string } | null)?.from ?? '/'
   return status === 'signedIn' ? <Navigate to={from} replace /> : <Outlet />
 }
+
+/** Hides admin pages. The API enforces the real check. */
+export function RequireAdmin() {
+  const { user } = useAuth()
+  return user?.roles.includes('Admin') ? <Outlet /> : <Navigate to="/" replace />
+}
