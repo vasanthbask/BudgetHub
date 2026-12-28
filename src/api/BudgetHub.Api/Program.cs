@@ -26,10 +26,16 @@ builder.Services.AddHealthChecks()
 
 var app = builder.Build();
 
-app.UseExceptionHandler();
+app.UseExceptionHandler(new ExceptionHandlerOptions
+{
+    // Malformed requests are the caller's mistake, not a server error.
+    StatusCodeSelector = exception => exception is BadHttpRequestException badRequest
+        ? badRequest.StatusCode
+        : StatusCodes.Status500InternalServerError
+});
 app.UseStatusCodePages();
-app.UseRateLimiter();
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())
@@ -53,5 +59,6 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
 app.MapSystemEndpoints();
 app.MapAuthEndpoints();
 app.MapProfileEndpoints();
+app.MapBudgetEndpoints();
 
 app.Run();

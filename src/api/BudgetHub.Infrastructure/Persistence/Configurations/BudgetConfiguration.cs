@@ -15,6 +15,7 @@ internal sealed class BudgetConfiguration : IEntityTypeConfiguration<Budget>
 
         builder.HasKey(b => b.BudgetId);
 
+        builder.Property(b => b.BudgetName).HasMaxLength(Budget.BudgetNameMaxLength);
         builder.Property(b => b.OpportunityId).HasMaxLength(Budget.OpportunityIdMaxLength);
         builder.Property(b => b.OrderParent).HasMaxLength(Budget.OrderParentMaxLength);
         builder.Property(b => b.Account).HasMaxLength(Budget.AccountMaxLength);
@@ -24,6 +25,7 @@ internal sealed class BudgetConfiguration : IEntityTypeConfiguration<Budget>
         builder.Property(b => b.TotalCapex).HasPrecision(18, 2);
         builder.Property(b => b.RowVersion).IsRowVersion();
 
+        builder.HasIndex(b => b.BudgetName);
         builder.HasIndex(b => b.OpportunityId);
         builder.HasIndex(b => b.Account);
         builder.HasIndex(b => b.CreatedDate);

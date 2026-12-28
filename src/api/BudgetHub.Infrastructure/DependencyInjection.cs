@@ -1,3 +1,5 @@
+using BudgetHub.Application.Budgets;
+using BudgetHub.Infrastructure.Budgets;
 using BudgetHub.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,6 +12,10 @@ public static class DependencyInjection
     {
         services.AddDbContext<AppDbContext>(options =>
             options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure()));
+
+        services.AddScoped<IBudgetStore, BudgetStore>();
+        services.AddScoped<IBudgetQueries, BudgetQueries>();
+        services.AddScoped<BudgetCommands>();
 
         return services;
     }

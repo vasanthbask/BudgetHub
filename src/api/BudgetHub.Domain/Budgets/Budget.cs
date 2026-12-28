@@ -2,6 +2,7 @@ namespace BudgetHub.Domain.Budgets;
 
 public sealed class Budget
 {
+    public const int BudgetNameMaxLength = 200;
     public const int OpportunityIdMaxLength = 50;
     public const int OrderParentMaxLength = 100;
     public const int AccountMaxLength = 200;
@@ -12,6 +13,7 @@ public sealed class Budget
     }
 
     public int BudgetId { get; private set; }
+    public string BudgetName { get; private set; } = string.Empty;
     public string OpportunityId { get; private set; } = string.Empty;
     public string? OrderParent { get; private set; }
     public decimal TotalNRR { get; private set; }
@@ -77,6 +79,7 @@ public sealed class Budget
     private void Apply(BudgetDetails details)
     {
         // Validate everything first, so a failure never leaves a half-updated budget.
+        var budgetName = Required(details.BudgetName, BudgetNameMaxLength, nameof(details.BudgetName));
         var opportunityId = Required(details.OpportunityId, OpportunityIdMaxLength, nameof(details.OpportunityId));
         var account = Required(details.Account, AccountMaxLength, nameof(details.Account));
         var orderParent = Optional(details.OrderParent, OrderParentMaxLength, nameof(details.OrderParent));
@@ -85,6 +88,7 @@ public sealed class Budget
         ArgumentOutOfRangeException.ThrowIfNegative(details.TotalMRR);
         ArgumentOutOfRangeException.ThrowIfNegative(details.TotalCapex);
 
+        BudgetName = budgetName;
         OpportunityId = opportunityId;
         Account = account;
         OrderParent = orderParent;

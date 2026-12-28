@@ -35,6 +35,11 @@ namespace BudgetHub.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<string>("BudgetName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<Guid>("CreatedBy")
                         .HasColumnType("uniqueidentifier");
 
@@ -90,6 +95,8 @@ namespace BudgetHub.Infrastructure.Persistence.Migrations
                     b.HasKey("BudgetId");
 
                     b.HasIndex("Account");
+
+                    b.HasIndex("BudgetName");
 
                     b.HasIndex("CreatedBy");
 
@@ -444,7 +451,7 @@ namespace BudgetHub.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("BudgetHub.Domain.Budgets.BudgetHistory", b =>
                 {
-                    b.HasOne("BudgetHub.Domain.Budgets.Budget", null)
+                    b.HasOne("BudgetHub.Domain.Budgets.Budget", "Budget")
                         .WithMany()
                         .HasForeignKey("BudgetId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -455,6 +462,8 @@ namespace BudgetHub.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ChangedBy")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Budget");
                 });
 
             modelBuilder.Entity("BudgetHub.Infrastructure.Identity.RefreshToken", b =>
