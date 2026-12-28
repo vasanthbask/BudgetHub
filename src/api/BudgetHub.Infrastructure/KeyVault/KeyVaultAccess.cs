@@ -1,5 +1,5 @@
 using Azure.Core;
-using Azure.Identity;
+using BudgetHub.Infrastructure.Credentials;
 
 namespace BudgetHub.Infrastructure.KeyVault;
 
@@ -18,16 +18,6 @@ public sealed record KeyVaultAccess(Uri Uri, TokenCredential Credential)
                 : throw new InvalidOperationException("KeyVault:Uri is not configured.");
         }
 
-        return new KeyVaultAccess(new Uri(vaultUri), CreateCredential(isDevelopment));
+        return new KeyVaultAccess(new Uri(vaultUri), AzureCredentials.Create(isDevelopment));
     }
-
-    // Development uses your own sign-in. In AKS, the pod's workload identity is used.
-    private static TokenCredential CreateCredential(bool isDevelopment) => isDevelopment
-        ? new ChainedTokenCredential(
-            new AzurePowerShellCredential(new AzurePowerShellCredentialOptions
-            {
-                ProcessTimeout = TimeSpan.FromSeconds(30)
-            }),
-            new AzureCliCredential())
-        : new WorkloadIdentityCredential();
 }

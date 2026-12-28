@@ -10,8 +10,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     {
         using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
 
-        // Tests must never reach the real vault or database.
+        // Tests must never reach the real vault, database or email service.
         builder.UseSetting("KeyVault:Uri", "");
+        builder.UseSetting("Email:Endpoint", "");
         builder.UseSetting("ConnectionStrings:BudgetDb", "Server=localhost;Database=NotUsed");
         builder.UseSetting("Jwt:SigningKey", Convert.ToBase64String(key.ExportPkcs8PrivateKey()));
     }
