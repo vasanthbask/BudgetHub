@@ -1,0 +1,93 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "location": { "type": "string" },
+    "clusterName": { "type": "string" },
+    "identityName": { "type": "string" },
+    "nodeSize": { "type": "string" },
+    "maxNodes": { "type": "int" },
+    "disableLocalAccounts": { "type": "bool" }
+  },
+  "variables": {
+    "clusterId": "[resourceId('Microsoft.ContainerService/managedClusters', parameters('clusterName'))]",
+    "identityId": "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', parameters('identityName'))]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+      "apiVersion": "2023-01-31",
+      "name": "[parameters('identityName')]",
+      "location": "[parameters('location')]"
+    },
+    {
+      "type": "Microsoft.ContainerService/managedClusters",
+      "apiVersion": "2026-07-01",
+      "name": "[parameters('clusterName')]",
+      "location": "[parameters('location')]",
+      "sku": { "name": "Base", "tier": "Free" },
+      "identity": { "type": "SystemAssigned" },
+      "properties": {
+        "dnsPrefix": "[parameters('clusterName')]",
+        "disableLocalAccounts": "[parameters('disableLocalAccounts')]",
+        "aadProfile": { "managed": true, "enableAzureRBAC": true },
+        "oidcIssuerProfile": { "enabled": true },
+        "securityProfile": { "workloadIdentity": { "enabled": true } },
+        "autoUpgradeProfile": { "upgradeChannel": "patch", "nodeOSUpgradeChannel": "NodeImage" },
+        "agentPoolProfiles": [
+          {
+            "name": "system",
+            "mode": "System",
+            "osType": "Linux",
+            "osDiskSizeGB": 64,
+            "vmSize": "[parameters('nodeSize')]",
+            "type": "VirtualMachineScaleSets",
+            "count": 2,
+            "enableAutoScaling": true,
+            "minCount": 1,
+            "maxCount": "[parameters('maxNodes')]"
+          }
+        ],
+        "networkProfile": {
+          "networkPlugin": "azure",
+          "networkPluginMode": "overlay",
+          "networkDataplane": "cilium",
+          "networkPolicy": "cilium",
+          "loadBalancerSku": "standard",
+          "outboundType": "loadBalancer"
+        },
+        "ingressProfile": {
+          "gatewayAPI": { "installation": "Standard" },
+          "webAppRouting": {
+            "gatewayAPIImplementations": { "appRoutingIstio": { "mode": "Enabled" } }
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials",
+      "apiVersion": "2023-01-31",
+      "name": "[format('{0}/aks', parameters('identityName'))]",
+      "dependsOn": [ "[variables('identityId')]", "[variables('clusterId')]" ],
+      "properties": {
+        "issuer": "[reference(variables('clusterId'), '2026-07-01').oidcIssuerProfile.issuerURL]",
+        "subject": "system:serviceaccount:budgethub:budgethub-api",
+        "audiences": [ "api://AzureADTokenExchange" ]
+      }
+    }
+  ],
+  "outputs": {
+    "identityPrincipalId": {
+      "type": "string",
+      "value": "[reference(variables('identityId'), '2023-01-31').principalId]"
+    },
+    "kubeletPrincipalId": {
+      "type": "string",
+      "value": "[reference(variables('clusterId'), '2026-07-01').identityProfile.kubeletidentity.objectId]"
+    },
+    "outboundIpId": {
+      "type": "string",
+      "value": "[reference(variables('clusterId'), '2026-07-01').networkProfile.loadBalancerProfile.effectiveOutboundIPs[0].id]"
+    }
+  }
+}

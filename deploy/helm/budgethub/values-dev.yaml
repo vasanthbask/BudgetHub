@@ -1,0 +1,11 @@
+# One copy of each, to keep dev cheap.
+api:
+  minReplicas: 1
+  maxReplicas: 2
+
+  # /health/ready checks the database every few seconds. In dev, that would stop the free
+  # database from pausing and use up its monthly allowance within days.
+  readinessPath: /health/live
+
+web:
+  replicas: 1
