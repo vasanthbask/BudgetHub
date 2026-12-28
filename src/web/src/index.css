@@ -190,3 +190,179 @@ button:disabled {
   padding: 0.75rem 0;
   border-top: 1px solid var(--border);
 }
+
+/* Budget grid and user list */
+main:not(.auth-card) {
+  max-width: 100rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.page-title,
+.toolbar,
+.pager,
+.actions,
+.search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.page-title {
+  justify-content: space-between;
+}
+
+.toolbar {
+  gap: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.search input {
+  width: 18rem;
+  max-width: 100%;
+}
+
+input[type='checkbox'] {
+  width: auto;
+}
+
+select,
+textarea {
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  background: #fff;
+  border: 1px solid #6b7280;
+  border-radius: 0.375rem;
+}
+
+textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+.table-scroll {
+  position: relative;
+  overflow-x: auto;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.625rem 0.75rem;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+}
+
+th {
+  white-space: nowrap;
+  background: #f3f4f6;
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+tbody tr:hover {
+  background: #f9fafb;
+}
+
+td.name {
+  min-width: 12rem;
+  max-width: 22rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+td small {
+  display: block;
+  overflow: hidden;
+  font-weight: 400;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.row-actions {
+  white-space: nowrap;
+}
+
+button.sort,
+button.link {
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: 0;
+}
+
+button.link {
+  margin-right: 0.75rem;
+  color: var(--accent);
+}
+
+button.link.danger {
+  color: var(--danger);
+}
+
+button.sort:hover,
+button.link:hover {
+  text-decoration: underline;
+}
+
+.pager {
+  justify-content: flex-end;
+  margin-top: 1rem;
+}
+
+dialog {
+  width: min(44rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  padding: 1.5rem;
+  overflow-y: auto;
+  color: inherit;
+  border: 0;
+  border-radius: 0.5rem;
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+dialog form + form {
+  margin-top: 1rem;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0 1rem;
+}
+
+.history {
+  padding-left: 1.25rem;
+}
+
+.history li {
+  margin-bottom: 0.5rem;
+  overflow-wrap: anywhere;
+}

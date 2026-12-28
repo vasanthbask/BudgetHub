@@ -60,5 +60,6 @@ app.MapSystemEndpoints();
 app.MapAuthEndpoints();
 app.MapProfileEndpoints();
 app.MapBudgetEndpoints();
+app.MapUserEndpoints();
 
 app.Run();

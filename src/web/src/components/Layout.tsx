@@ -20,6 +20,7 @@ export function AppLayout() {
         </Link>
         <nav>
           <NavLink to="/">Budgets</NavLink>
+          {user?.roles.includes('Admin') && <NavLink to="/users">Users</NavLink>}
           <NavLink to="/profile">{user?.displayName ?? 'Profile'}</NavLink>
           <button type="button" className="secondary" onClick={() => void handleSignOut()}>
             Sign out
