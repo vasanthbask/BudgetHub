@@ -1,5 +1,4 @@
 using BudgetHub.Application.Auth;
-using BudgetHub.Infrastructure.Email;
 using BudgetHub.Infrastructure.KeyVault;
 using BudgetHub.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -12,8 +11,7 @@ namespace BudgetHub.Infrastructure.Identity;
 
 public static class AuthRegistration
 {
-    public static IServiceCollection AddAuth(
-        this IServiceCollection services, bool isDevelopment, KeyVaultAccess? keyVault)
+    public static IServiceCollection AddAuth(this IServiceCollection services, KeyVaultAccess? keyVault)
     {
         services.AddOptions<JwtOptions>()
             .BindConfiguration("Jwt")
@@ -63,14 +61,6 @@ public static class AuthRegistration
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IProfileService, ProfileService>();
         services.AddScoped<IUserAdminService, UserAdminService>();
-
-        // A real email service is added before the first Azure deployment.
-        if (!isDevelopment)
-        {
-            throw new InvalidOperationException("No email sender is configured for this environment.");
-        }
-
-        services.AddSingleton<IEmailSender, LogEmailSender>();
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)

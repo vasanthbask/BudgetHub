@@ -1,0 +1,9 @@
+# Only the API build uses this folder as its context.
+**
+!global.json
+!Directory.Build.props
+!src/api
+**/bin
+**/obj
+**/*.user
+**/.env

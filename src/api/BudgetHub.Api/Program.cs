@@ -7,6 +7,7 @@ using BudgetHub.Infrastructure.KeyVault;
 using BudgetHub.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Scalar.AspNetCore;
+using BudgetHub.Infrastructure.Email;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -26,7 +27,8 @@ if (string.IsNullOrWhiteSpace(connectionString))
 }
 
 builder.Services.AddInfrastructure(connectionString);
-builder.Services.AddAuth(isDevelopment, keyVault);
+builder.Services.AddAuth(keyVault);
+builder.Services.AddEmail(builder.Configuration, isDevelopment);
 builder.Services.AddRateLimits();
 builder.Services.AddValidation();
 builder.Services.AddProblemDetails();
