@@ -3,11 +3,21 @@ using BudgetHub.Api.OpenApi;
 using BudgetHub.Api.Security;
 using BudgetHub.Infrastructure;
 using BudgetHub.Infrastructure.Identity;
+using BudgetHub.Infrastructure.KeyVault;
 using BudgetHub.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+var isDevelopment = builder.Environment.IsDevelopment();
+
+// Added last, so Key Vault values override every other source.
+var keyVault = KeyVaultAccess.Create(builder.Configuration["KeyVault:Uri"], isDevelopment);
+if (keyVault is not null)
+{
+    builder.Configuration.AddAzureKeyVault(keyVault.Uri, keyVault.Credential);
+}
 
 var connectionString = builder.Configuration.GetConnectionString("BudgetDb");
 if (string.IsNullOrWhiteSpace(connectionString))
@@ -16,7 +26,7 @@ if (string.IsNullOrWhiteSpace(connectionString))
 }
 
 builder.Services.AddInfrastructure(connectionString);
-builder.Services.AddAuth(builder.Environment.IsDevelopment());
+builder.Services.AddAuth(isDevelopment, keyVault);
 builder.Services.AddRateLimits();
 builder.Services.AddValidation();
 builder.Services.AddProblemDetails();

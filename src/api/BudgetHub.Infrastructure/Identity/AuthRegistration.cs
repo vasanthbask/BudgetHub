@@ -1,7 +1,9 @@
 using BudgetHub.Application.Auth;
 using BudgetHub.Infrastructure.Email;
+using BudgetHub.Infrastructure.KeyVault;
 using BudgetHub.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -10,7 +12,8 @@ namespace BudgetHub.Infrastructure.Identity;
 
 public static class AuthRegistration
 {
-    public static IServiceCollection AddAuth(this IServiceCollection services, bool isDevelopment)
+    public static IServiceCollection AddAuth(
+        this IServiceCollection services, bool isDevelopment, KeyVaultAccess? keyVault)
     {
         services.AddOptions<JwtOptions>()
             .BindConfiguration("Jwt")
@@ -20,7 +23,16 @@ public static class AuthRegistration
                 "Jwt:Issuer and Jwt:Audience are required.")
             .ValidateOnStart();
 
-        services.AddDataProtection();
+        // These keys sign the links in emails. Every pod must share them.
+        // Without a vault, they stay in the local user profile.
+        var dataProtection = services.AddDataProtection().SetApplicationName("BudgetHub");
+        if (keyVault is not null)
+        {
+            dataProtection
+                .PersistKeysToDbContext<AppDbContext>()
+                .ProtectKeysWithAzureKeyVault(keyVault.DataProtectionKeyUri, keyVault.Credential);
+        }
+
         services.AddIdentityCore<AppUser>(options =>
             {
                 options.User.RequireUniqueEmail = true;
