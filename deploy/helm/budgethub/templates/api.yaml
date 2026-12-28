@@ -1,0 +1,148 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: budgethub-api
+  annotations:
+    azure.workload.identity/client-id: {{ required "api.identityClientId is required" .Values.api.identityClientId | quote }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: budgethub-api
+data:
+  ASPNETCORE_ENVIRONMENT: Production
+  # Trusts the visitor address and HTTPS information that the gateway adds.
+  ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+  App__PublicUrl: {{ printf "https://%s" (required "host is required" .Values.host) | quote }}
+  KeyVault__Uri: {{ required "api.keyVaultUri is required" .Values.api.keyVaultUri | quote }}
+  Email__Endpoint: {{ required "api.emailEndpoint is required" .Values.api.emailEndpoint | quote }}
+  Email__Sender: {{ required "api.emailSender is required" .Values.api.emailSender | quote }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: budgethub-api
+spec:
+  selector:
+    matchLabels:
+      app: budgethub-api
+  strategy:
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: budgethub-api
+        azure.workload.identity/use: "true"
+      annotations:
+        # Restarts the pods when a setting changes.
+        checksum/config: {{ .Values.api | toString | sha256sum | quote }}
+    spec:
+      serviceAccountName: budgethub-api
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: budgethub-api
+      containers:
+        - name: api
+          image: {{ printf "%s/budgethub-api:%s" (required "image.registry is required" .Values.image.registry) (required "image.tag is required" .Values.image.tag) | quote }}
+          envFrom:
+            - configMapRef:
+                name: budgethub-api
+          ports:
+            - name: http
+              containerPort: 8080
+          # Up to 5 minutes, because a paused database takes a while to wake up.
+          startupProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.api.readinessPath }}
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          # Gives the gateway time to stop sending requests before the API shuts down.
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: budgethub-api
+spec:
+  selector:
+    app: budgethub-api
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: budgethub-api
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: budgethub-api
+  minReplicas: {{ .Values.api.minReplicas }}
+  maxReplicas: {{ .Values.api.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+{{- if gt (int .Values.api.minReplicas) 1 }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: budgethub-api
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: budgethub-api
+{{- end }}

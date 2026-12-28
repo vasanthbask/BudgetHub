@@ -61,6 +61,7 @@ public static class AuthRegistration
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IProfileService, ProfileService>();
         services.AddScoped<IUserAdminService, UserAdminService>();
+        services.AddHostedService<RefreshTokenCleanup>();
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)

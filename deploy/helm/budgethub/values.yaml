@@ -1,0 +1,20 @@
+# Safe production defaults. The deploy script fills in the empty values.
+image:
+  registry: ""
+  tag: ""
+
+host: ""
+dnsLabel: ""
+certificateEmail: ""
+
+api:
+  identityClientId: ""
+  keyVaultUri: ""
+  emailEndpoint: ""
+  emailSender: ""
+  minReplicas: 2
+  maxReplicas: 6
+  readinessPath: /health/ready
+
+web:
+  replicas: 2
