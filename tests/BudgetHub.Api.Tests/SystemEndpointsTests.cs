@@ -7,6 +7,7 @@ public class SystemEndpointsTests(ApiFactory factory) : IClassFixture<ApiFactory
     [Theory]
     [InlineData("/health/live")]
     [InlineData("/api/v1/system/info")]
+    [InlineData("/openapi/v1.json")]
     public async Task Endpoint_returns_ok(string url)
     {
         var client = factory.CreateClient();

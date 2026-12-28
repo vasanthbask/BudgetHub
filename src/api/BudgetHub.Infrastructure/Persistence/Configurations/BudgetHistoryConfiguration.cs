@@ -15,7 +15,7 @@ internal sealed class BudgetHistoryConfiguration : IEntityTypeConfiguration<Budg
         builder.Property(h => h.Action).HasConversion<string>().HasMaxLength(20);
         builder.HasIndex(h => new { h.BudgetId, h.ChangedDate });
 
-        builder.HasOne<Budget>().WithMany().HasForeignKey(h => h.BudgetId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(h => h.Budget).WithMany().HasForeignKey(h => h.BudgetId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<AppUser>().WithMany().HasForeignKey(h => h.ChangedBy).OnDelete(DeleteBehavior.Restrict);
     }
 }

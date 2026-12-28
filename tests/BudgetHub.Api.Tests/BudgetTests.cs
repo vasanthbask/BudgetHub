@@ -6,13 +6,15 @@ public class BudgetTests
 {
     private static readonly Guid UserId = Guid.NewGuid();
     private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
-    private static readonly BudgetDetails Valid = new(" OPP-1 ", " Contoso ", null, "  ", 100m, 20m, 0m);
+    private static readonly BudgetDetails Valid =
+        new(" Tower upgrade ", " OPP-1 ", " Contoso ", null, "  ", 100m, 20m, 0m);
 
     [Fact]
     public void Create_trims_text_and_sets_audit_fields()
     {
         var budget = Budget.Create(Valid, UserId, Now);
 
+        Assert.Equal("Tower upgrade", budget.BudgetName);
         Assert.Equal("OPP-1", budget.OpportunityId);
         Assert.Equal("Contoso", budget.Account);
         Assert.Null(budget.Description);
