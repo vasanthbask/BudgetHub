@@ -1,0 +1,10 @@
+version: 2
+updates:
+  # The workflows name exact versions of these actions, so something has to propose updates.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

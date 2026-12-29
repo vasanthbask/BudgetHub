@@ -1,0 +1,110 @@
+name: Deploy
+run-name: Deploy ${{ inputs.tag }} to ${{ inputs.environment }}
+
+on:
+  # Used by release.yml.
+  workflow_call:
+    inputs:
+      environment:
+        type: string
+        required: true
+      tag:
+        type: string
+        required: true
+
+  # Adds the "Run workflow" button, for staging, production and going back to an older version.
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Where to deploy
+        type: choice
+        options: [dev, stg, prod]
+        required: true
+      tag:
+        description: Image tag (12 characters, shown in the Release run)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      id-token: write
+    # One deployment at a time for each environment, and never stopped halfway.
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+    env:
+      TARGET: ${{ inputs.environment }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # The Helm chart must come from the same commit as the images.
+      - name: Check the tag
+        run: |
+          if [[ ! "$TAG" =~ ^[0-9a-f]{12}$ ]] || ! git merge-base --is-ancestor "$TAG" origin/main; then
+            echo "::error::'$TAG' is not the tag of a commit on main."
+            exit 1
+          fi
+          git checkout --quiet --detach "$TAG"
+
+      - uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          enable-AzPSSession: true
+
+      # A merge while dev is stopped is normal. A deployment you start yourself should fail instead.
+      - name: Check the cluster
+        id: cluster
+        run: |
+          state=$(az aks show --resource-group "rg-budgethub-$TARGET" --name "aks-budgethub-$TARGET" --query powerState.code --output tsv)
+          echo "state=$state" >> "$GITHUB_OUTPUT"
+          if [ "$state" != "Running" ]; then
+            message="The $TARGET cluster is $state, so $TAG was not deployed. Start the cluster, then run the Deploy workflow."
+            echo "$message" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then echo "::error::$message"; exit 1; fi
+            echo "::warning::$message"
+          fi
+
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        if: steps.cluster.outputs.state == 'Running'
+        with:
+          version: v4.3.3
+
+      - uses: azure/use-kubelogin@76597ae0fcbaace21b05e13a2cbf8daee2c6e820 # v1
+        if: steps.cluster.outputs.state == 'Running'
+        with:
+          kubelogin-version: v0.2.23
+
+      - name: Connect to the cluster
+        if: steps.cluster.outputs.state == 'Running'
+        run: |
+          az aks get-credentials --resource-group "rg-budgethub-$TARGET" --name "aks-budgethub-$TARGET"
+          kubelogin convert-kubeconfig --login azurecli
+          for resource in deployments.apps jobs.batch httproutes.gateway.networking.k8s.io issuers.cert-manager.io; do
+            if ! kubectl auth can-i create "$resource" --namespace budgethub; then
+              echo "::error::The deploy identity may not create $resource. New roles can take a few minutes to work."
+              exit 1
+            fi
+          done
+
+      - name: Deploy
+        if: steps.cluster.outputs.state == 'Running'
+        shell: pwsh
+        env:
+          CERTIFICATE_EMAIL: ${{ vars.CERTIFICATE_EMAIL }}
+        run: |
+          ./infra/10-deploy.ps1 -Tag $env:TAG -Environment $env:TARGET -CertificateEmail $env:CERTIFICATE_EMAIL
+          "Deployed ``$env:TAG`` to $env:TARGET." >> $env:GITHUB_STEP_SUMMARY

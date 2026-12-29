@@ -18,3 +18,8 @@ api:
 
 web:
   replicas: 2
+
+# Runs before each release and updates the database.
+migration:
+  identityClientId: ""
+  sqlServer: ""
