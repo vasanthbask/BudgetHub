@@ -83,7 +83,7 @@ jobs:
         with:
           version: v4.3.3
 
-      - uses: azure/use-kubelogin@76597ae0fcbaace21b05e13a2cbf8daee2c6e820 # v1
+      - uses: azure/use-kubelogin@0ce7c36141aa27d4934872cf00b0120804c98a29 # v1.3
         if: steps.cluster.outputs.state == 'Running'
         with:
           kubelogin-version: v0.2.23
