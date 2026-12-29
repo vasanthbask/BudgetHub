@@ -24,19 +24,18 @@ spec:
   gatewayClassName: approuting-istio
   infrastructure:
     annotations:
-      service.beta.kubernetes.io/azure-dns-label-name:
-        { { required "dnsLabel is required" .Values.dnsLabel | quote } }
+      service.beta.kubernetes.io/azure-dns-label-name: '{{ required "dnsLabel is required" .Values.dnsLabel }}'
     parametersRef:
       group: ""
       kind: ConfigMap
       name: budgethub-gateway
   listeners:
     - name: http
-      hostname: { { .Values.host | quote } }
+      hostname: "{{ .Values.host }}"
       port: 80
       protocol: HTTP
     - name: https
-      hostname: { { .Values.host | quote } }
+      hostname: "{{ .Values.host }}"
       port: 443
       protocol: HTTPS
       tls:
@@ -51,12 +50,7 @@ metadata:
 spec:
   acme:
     server: https://acme-v02.api.letsencrypt.org/directory
-    email:
-      {
-        {
-          required "certificateEmail is required" .Values.certificateEmail | quote,
-        },
-      }
+    email: '{{ required "certificateEmail is required" .Values.certificateEmail }}'
     privateKeySecretRef:
       name: letsencrypt-account
     solvers:
@@ -78,7 +72,7 @@ spec:
     - name: budgethub
       sectionName: http
   hostnames:
-    - { { .Values.host | quote } }
+    - "{{ .Values.host }}"
   rules:
     - filters:
         - type: RequestRedirect
@@ -95,7 +89,7 @@ spec:
     - name: budgethub
       sectionName: https
   hostnames:
-    - { { .Values.host | quote } }
+    - "{{ .Values.host }}"
   rules:
     - matches:
         - path:
