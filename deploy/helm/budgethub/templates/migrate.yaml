@@ -1,0 +1,60 @@
+# Runs before the new version starts. If it fails, the release stops and the old version stays.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: budgethub-migrate
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: "-1"
+    helm.sh/hook-delete-policy: before-hook-creation
+    azure.workload.identity/client-id: '{{ required "migration.identityClientId is required" .Values.migration.identityClientId }}'
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: budgethub-migrate
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    # The finished job stays until the next release, so you can read its log.
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 600
+  template:
+    metadata:
+      labels:
+        app: budgethub-migrate
+        azure.workload.identity/use: "true"
+    spec:
+      serviceAccountName: budgethub-migrate
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate
+          image: "{{ .Values.image.registry }}/budgethub-api:{{ .Values.image.tag }}"
+          args: ["migrate"]
+          env:
+            # No password. The job signs in with its own identity.
+            - name: ConnectionStrings__BudgetDb
+              value: 'Server=tcp:{{ required "migration.sqlServer is required" .Values.migration.sqlServer }},1433;Database=BudgetHub;Authentication=Active Directory Default;Encrypt=True;Connect Timeout=60'
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

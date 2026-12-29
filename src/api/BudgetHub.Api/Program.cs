@@ -13,6 +13,14 @@ var builder = WebApplication.CreateBuilder(args);
 
 var isDevelopment = builder.Environment.IsDevelopment();
 
+// "migrate" updates the database and stops. It needs no Key Vault, because the connection has no password.
+if (args is ["migrate"])
+{
+    await DatabaseMigrator.RunAsync(builder.Configuration.GetConnectionString("BudgetDb")
+        ?? throw new InvalidOperationException("Connection string 'BudgetDb' is not configured."));
+    return;
+}
+
 // Added last, so Key Vault values override every other source.
 var keyVault = KeyVaultAccess.Create(builder.Configuration["KeyVault:Uri"], isDevelopment);
 if (keyVault is not null)
